@@ -16,11 +16,11 @@ const categories = [...new Set(projects.map((p) => p.data.category))].sort();
 >
   <div class="container sections">
     <div class="page-head">
-      <p class="eyebrow">Projects</p>
+      <span class="sec-label"><b>0x04</b><span data-scramble>// projects</span></span>
       <h1>Things I've built</h1>
       <p class="lede">
-        Carrier Ethernet protocol work, low-level C on ARM, and one research
-        project. Professional projects are described at the level of approach and
+        Carrier Ethernet protocol work, bare-metal Cortex-M firmware, low-level C
+        on ARM, and one research project. Professional projects are described at the level of approach and
         technique - product internals stay with the employer.
       </p>
     </div>
@@ -36,7 +36,7 @@ const categories = [...new Set(projects.map((p) => p.data.category))].sort();
       }
     </div>
 
-    <div class="card-grid" id="project-grid">
+    <div class="card-grid" id="project-grid" data-stagger="90">
       {
         projects.map((project) => (
           <div class="card-slot" data-category={project.data.category}>
@@ -56,31 +56,29 @@ const categories = [...new Set(projects.map((p) => p.data.category))].sort();
   .filter {
     font-family: var(--font-mono);
     font-size: var(--step--2);
-    padding: 0.3rem 0.65rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    color: var(--ink-muted);
-    background: transparent;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-2);
+    background: var(--surface);
     cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.3s;
   }
 
   .filter:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: rgb(var(--signal-rgb) / 0.5);
+    color: var(--ink);
   }
 
   .filter[aria-current='true'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--ground);
+    background: var(--signal);
+    border-color: transparent;
+    color: var(--on-signal);
+    box-shadow: var(--glow);
   }
 
-  .card-slot {
-    display: flex;
-  }
-
-  .card-slot > :global(.card) {
-    flex: 1;
+  .card-slot[hidden] {
+    display: none;
   }
 </style>
 

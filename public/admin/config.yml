@@ -414,10 +414,24 @@ collections:
               required: false,
               hint: Shown as a pill at the top of the hero. Leave empty to hide it.,
             }
+          - {
+              name: heroRoles,
+              label: Hero rotating phrases,
+              widget: list,
+              required: false,
+              hint: 'Completes "I build ..." in the hero. Short phrases, lower case.',
+            }
           - { name: heroIntro, label: Hero intro, widget: text }
           - { name: currentFocus, label: Current focus, widget: text }
           - { name: bio, label: Bio, widget: text }
           - { name: interests, label: Engineering interests, widget: list }
+          - name: certifications
+            label: Certifications
+            widget: list
+            required: false
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: issuer, label: Issued by, widget: string }
           - { name: resume, label: CV file, widget: file }
           - { name: resumeLabel, label: CV button label, widget: string }
           - name: social
@@ -469,6 +483,7 @@ collections:
                   widget: boolean,
                 }
               - { name: showEducation, label: Show education, widget: boolean }
+              - { name: showStandards, label: Show standards, widget: boolean }
 
       - name: skills
         label: Skills

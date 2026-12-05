@@ -1,11 +1,6 @@
 ---
 title: Bare-Metal STM32F4 Thermostat Controller
-summary: |-
-  A bare-metal thermostat controller built in C for the STM32F4 microcontroller family.
-
-  The project combines a BME280 environmental sensor, SSD1306 OLED display, potentiometer, push button, and LED output to implement a simple embedded thermostat controller without an RTOS or high-level hardware abstraction framework.
-
-  The firmware directly configures and controls STM32 peripherals at the register level, making the project a practical example of low-level embedded development.
+summary: A bare-metal thermostat controller in C for the STM32F446RE, driving a BME280 sensor over I2C and an SSD1306 OLED over SPI through register-level drivers, with no RTOS and no HAL.
 category: Embedded Systems
 context: personal
 organization: ''
@@ -37,13 +32,20 @@ publishedAt: 2026-09-01
 
 ## Overview
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#overview)
+A bare-metal thermostat controller built in C for the STM32F4 microcontroller
+family. It combines a BME280 environmental sensor, an SSD1306 OLED display, a
+potentiometer, a push button and an LED output, without an RTOS or a high-level
+hardware abstraction framework.
+
+The firmware configures and controls the STM32 peripherals directly at the
+register level, which makes it a practical example of low-level embedded
+development.
+
 
 The thermostat operates in two modes:
 
 ### RUNNING Mode
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#running-mode)
 
 The controller continuously:
 
@@ -55,7 +57,6 @@ The controller continuously:
 
 ### CONFIG Mode
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#config-mode)
 
 The user can press the push button to enter configuration mode.
 
@@ -72,13 +73,11 @@ The target temperature can be adjusted between **15°C and 36°C**.
 
 ## Hardware
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#hardware)
 
 The project was developed around the **NUCLEO-F446RE** development board.
 
 ### Components
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#components)
 
 - STM32F446RE / NUCLEO-F446RE
 - BME280 temperature, humidity and pressure sensor
@@ -92,7 +91,6 @@ The project was developed around the **NUCLEO-F446RE** development board.
 
 ## Communication Interfaces
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#communication-interfaces)
 
 The project demonstrates several common embedded communication and peripheral interfaces.
 
@@ -107,9 +105,8 @@ The project demonstrates several common embedded communication and peripheral in
 | **TIM2** | Periodic LED blinking |
 | **SysTick** | Millisecond timing and delays |
 
-### BME280 — I²C
+### BME280 - I²C
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#bme280--ic)
 
 The BME280 communicates with the MCU using **I²C**.
 
@@ -121,9 +118,8 @@ The application uses the sensor to obtain:
 - Relative humidity
 - Atmospheric pressure
 
-### SSD1306 — SPI
+### SSD1306 - SPI
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#ssd1306--spi)
 
 The OLED uses **SPI** for display communication.
 
@@ -140,7 +136,6 @@ The display driver also provides basic drawing primitives such as:
 
 ### UART
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#uart)
 
 USART2 is used for debugging and runtime monitoring at:
 
@@ -162,7 +157,6 @@ Humidity: 63.19 %RH
 
 ### Driver Layer
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#driver-layer)
 
 The driver layer handles direct interaction with STM32 peripherals and external devices.
 
@@ -194,7 +188,6 @@ The application layer does not need to deal with individual peripheral registers
 
 ## Application Flow
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#application-flow)
 
 The main application follows a simple state-machine approach:
 
@@ -227,7 +220,6 @@ The main application follows a simple state-machine approach:
 
 ## Thermostat Logic
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#thermostat-logic)
 
 The heating decision is intentionally simple:
 
@@ -247,7 +239,6 @@ This keeps the project focused on the embedded control architecture while leavin
 
 ## Configuration
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#configuration)
 
 The default target temperature is:
 
@@ -269,7 +260,6 @@ The setpoint is retained when returning to RUNNING mode.
 
 ## Timing and Interrupts
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#timing-and-interrupts)
 
 The project uses **SysTick** for millisecond timing and delays.
 
@@ -290,7 +280,6 @@ This gives the project practical experience with both **polling-based applicati
 
 ## Bare-Metal Approach
 
-[](https://github.com/Yamin1999/Bare-Metal-Thermostat/tree/master#bare-metal-approach)
 
 No RTOS is used.
 

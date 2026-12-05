@@ -15,7 +15,7 @@ const reports = all.filter((entry) => entry.data.document);
 >
   <div class="container sections">
     <div class="page-head">
-      <p class="eyebrow">Standards</p>
+      <span class="sec-label"><b>0x05</b><span data-scramble>// standards</span></span>
       <h1>Reading the spec</h1>
       <p class="lede">
         Carrier Ethernet interoperability is decided by the document, not by the
@@ -50,9 +50,9 @@ const reports = all.filter((entry) => entry.data.document);
           <div class="section__head">
             <h2>{group.publisher}</h2>
           </div>
-          <div class="card-grid">
+          <div class="card-grid" data-stagger="80">
             {group.entries.map((entry) => (
-              <a class="card" href={url(`/standards/${entry.id}`)}>
+              <a class="card spot" href={url(`/standards/${entry.id}`)}>
                 <div class="card__body">
                   <div class="card__meta">
                     <span class="chip chip--standard">
@@ -87,7 +87,7 @@ const reports = all.filter((entry) => entry.data.document);
             state machines, message flows and the cases that are easy to get
             wrong. Read them in the browser or download the PDF.
           </p>
-          <div class="report-grid">
+          <div class="report-grid" data-stagger="80">
             {reports.map((entry) => (
               <a class="report-card" href={url(`/standards/${entry.id}`)}>
                 {entry.data.documentThumb && (

@@ -8,22 +8,31 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { title, summary, category, tech, started, ended, ongoing, cover } =
+const { title, summary, category, tech, started, ended, ongoing, cover, context } =
   project.data;
+
+const glyphs: Record<string, string> = {
+  'Embedded Systems': '{ MCU }',
+  'Networking & Protocols': '<-/->',
+  'Systems Programming': '$ _',
+  'Machine Learning': '[ NN ]',
+  Web: '</>',
+  Tools: '#!',
+};
 ---
 
-<a class="card" href={url(`/projects/${project.id}`)}>
-  {
-    cover && (
-      <img
-        class="card__cover"
-        src={asset(cover)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-      />
-    )
-  }
+<a class="card spot" href={url(`/projects/${project.id}`)} data-tilt="5">
+  <div class="card__media">
+    {
+      cover ? (
+        <img class="card__cover" src={asset(cover)} alt="" loading="lazy" decoding="async" />
+      ) : (
+        <span class="card__glyph" aria-hidden="true">
+          {glyphs[category] ?? '0x00'}
+        </span>
+      )
+    }
+  </div>
   <div class="card__body">
     <div class="card__meta">
       <span class="eyebrow">{category}</span>
@@ -41,6 +50,8 @@ const { title, summary, category, tech, started, ended, ongoing, cover } =
         </div>
       )
     }
-    <span class="card__more">Read case study <span>→</span></span>
+    <span class="card__more">
+      {context === 'professional' ? 'Read case study' : 'Read write-up'} <span aria-hidden="true">-&gt;</span>
+    </span>
   </div>
 </a>

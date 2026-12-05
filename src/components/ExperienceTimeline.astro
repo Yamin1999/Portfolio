@@ -1,0 +1,264 @@
+---
+/**
+ * Roles on a vertical trace. The trace fills as you scroll and each role's
+ * node lights when the fill reaches it (see the [data-trace] handler in
+ * motion.ts). `compact` trims to the summary and top highlights for the home
+ * page; the experience page shows everything.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { formatRange, formatDuration } from '../lib/content';
+import { url } from '../lib/url';
+
+interface Props {
+  roles: CollectionEntry<'experience'>[];
+  compact?: boolean;
+}
+
+const { roles, compact = false } = Astro.props;
+---
+
+<div class="xp" data-trace>
+  <div class="xp__rail" aria-hidden="true"><div class="xp__fill"></div></div>
+  {
+    roles.map((role) => {
+      const d = role.data;
+      const end = d.current ? undefined : d.ended;
+      const bullets = compact ? d.responsibilities.slice(0, 3) : d.responsibilities;
+      const tech = compact ? d.tech.slice(0, 8) : d.tech;
+      return (
+        <article class="xp__item" id={role.id} data-node>
+          <div class="xp__node" aria-hidden="true" />
+          <div class="xp__when" data-reveal="left">
+            <span class="xp__range">{formatRange(d.started, end, d.current)}</span>
+            <span class="xp__dur">{formatDuration(d.started, end)}</span>
+            {d.current && (
+              <span class="badge">
+                <span class="badge__dot" />
+                <strong>Current</strong>
+              </span>
+            )}
+          </div>
+          <div class="xp__card spot" data-reveal>
+            <header class="xp__head">
+              <h3>{d.position}</h3>
+              <p class="xp__org">
+                <span class="xp__at">@</span>{' '}
+                {d.companyUrl ? (
+                  <a href={d.companyUrl} rel="noopener">
+                    {d.company}
+                  </a>
+                ) : (
+                  <span>{d.company}</span>
+                )}
+              </p>
+              <p class="xp__facts">
+                {[d.employmentType, d.location].filter(Boolean).join(' · ')}
+              </p>
+            </header>
+            {d.summary && <p class="xp__summary">{d.summary}</p>}
+            {bullets.length > 0 && (
+              <ul class="bullets">
+                {bullets.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )}
+            {tech.length > 0 && (
+              <div class="chips">
+                {tech.map((item) => (
+                  <span class="chip">{item}</span>
+                ))}
+                {compact && d.tech.length > tech.length && (
+                  <span class="chip">+{d.tech.length - tech.length}</span>
+                )}
+              </div>
+            )}
+            {compact && d.responsibilities.length > bullets.length && (
+              <a class="xp__more" href={url(`/experience#${role.id}`)}>
+                {d.responsibilities.length - bullets.length} more highlights <span aria-hidden="true">-&gt;</span>
+              </a>
+            )}
+          </div>
+        </article>
+      );
+    })
+  }
+</div>
+
+<style>
+  .xp {
+    --when: 11.5rem;
+    --gap: 3.25rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+  }
+
+  .xp__rail {
+    position: absolute;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    left: calc(var(--when) + var(--gap) / 2);
+    width: 2px;
+    border-radius: 2px;
+    background: var(--line);
+    transform: translateX(-50%);
+  }
+
+  .xp__fill {
+    width: 100%;
+    height: calc(var(--fill, 1) * 100%);
+    border-radius: inherit;
+    background: linear-gradient(to bottom, var(--signal-2), var(--signal));
+    box-shadow: 0 0 14px rgb(var(--signal-rgb) / 0.8);
+    position: relative;
+  }
+
+  .xp__fill::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--signal);
+    box-shadow: 0 0 16px 4px rgb(var(--signal-rgb) / 0.7);
+    transform: translateX(-50%);
+  }
+
+  .xp__item {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--when) minmax(0, 1fr);
+    gap: var(--gap);
+    align-items: start;
+  }
+
+  .xp__node {
+    position: absolute;
+    top: 1.55rem;
+    left: calc(var(--when) + var(--gap) / 2);
+    width: 1rem;
+    height: 1rem;
+    border-radius: 50%;
+    border: 2px solid var(--line-strong);
+    background: var(--bg);
+    transform: translate(-50%, -50%);
+    transition: border-color 0.4s, box-shadow 0.4s, background 0.4s;
+    z-index: 1;
+  }
+
+  .xp__item[data-lit] .xp__node,
+  :global(html:not(.js)) .xp__node {
+    border-color: var(--signal);
+    background: var(--signal);
+    box-shadow: 0 0 0 5px rgb(var(--signal-rgb) / 0.15), 0 0 18px var(--signal);
+  }
+
+  .xp__when {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+    padding-top: 0.9rem;
+    text-align: right;
+    font-family: var(--font-mono);
+  }
+
+  .xp__range {
+    font-size: var(--step--1);
+    color: var(--ink);
+  }
+
+  .xp__dur {
+    font-size: var(--step--2);
+    color: var(--ink-3);
+  }
+
+  .xp__card {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.6rem 1.75rem 1.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, var(--surface-solid), color-mix(in srgb, var(--surface-solid) 70%, transparent));
+    box-shadow: var(--shadow);
+  }
+
+  .xp__head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .xp__head h3 {
+    font-size: var(--step-3);
+    letter-spacing: -0.03em;
+  }
+
+  .xp__org {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .xp__org a {
+    color: var(--signal);
+  }
+
+  .xp__at {
+    color: var(--signal);
+  }
+
+  .xp__facts {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--ink-3);
+  }
+
+  .xp__summary {
+    color: var(--ink);
+    font-size: 1.03rem;
+    max-width: var(--measure);
+  }
+
+  .xp__more {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    width: fit-content;
+  }
+
+  @media (max-width: 52rem) {
+    .xp {
+      --when: 0rem;
+      --gap: 0rem;
+      padding-left: 2rem;
+    }
+    .xp__rail {
+      left: 0.45rem;
+    }
+    .xp__item {
+      grid-template-columns: 1fr;
+      gap: 0.85rem;
+    }
+    .xp__node {
+      left: -1.55rem;
+      top: 0.8rem;
+    }
+    .xp__when {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.9rem;
+      padding-top: 0.3rem;
+      text-align: left;
+    }
+    .xp__card {
+      padding: 1.3rem 1.25rem 1.4rem;
+    }
+  }
+</style>

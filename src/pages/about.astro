@@ -1,48 +1,51 @@
 ---
 import Base from '../layouts/Base.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Portrait from '../components/Portrait.astro';
 import site from '../data/site.json';
 import skills from '../data/skills.json';
-import { getEducation, getExperience, formatRange } from '../lib/content';
+import {
+  getEducation,
+  getExperience,
+  formatRange,
+  formatMonths,
+  totalExperienceMonths,
+} from '../lib/content';
 import { url } from '../lib/url';
 
 const education = site.sections.showEducation ? await getEducation() : [];
 const roles = await getExperience();
-const current = roles[0];
+const current = roles.find((role) => role.data.current) ?? roles[0];
+const total = formatMonths(totalExperienceMonths(roles));
 const paragraphs = site.bio.split('\n\n');
+const certifications = site.certifications ?? [];
 ---
 
 <Base title="About" description={site.seo.description}>
   <div class="container sections">
-    <div class="page-head about-head">
+    <header class="page-head about-head">
       <div>
-        <p class="eyebrow">About</p>
-        <h1>{site.name}</h1>
-        <p class="lede">{site.tagline}</p>
+        <span class="sec-label" data-reveal><b>0x01</b><span data-scramble>// whoami</span></span>
+        <h1 data-reveal>{site.name}</h1>
+        <p class="lede" data-reveal>{site.tagline}</p>
+        <div class="btn-row" data-reveal>
+          <a class="btn btn--primary" href={url(site.resume)} download data-magnetic="0.25">{site.resumeLabel}</a>
+          <a class="btn" href={url('/experience')}>Experience <span aria-hidden="true">-&gt;</span></a>
+        </div>
       </div>
-      {
-        site.photo && (
-          <img
-            class="about-photo"
-            src={url(site.photo)}
-            width="640"
-            height="640"
-            alt={`${site.name}, ${site.title}`}
-            decoding="async"
-          />
-        )
-      }
-    </div>
+      <Portrait eager />
+    </header>
 
     <section class="section">
-      <dl class="spec-list">
+      <dl class="spec-list" data-reveal>
         <dt>Role</dt>
         <dd>{site.title}</dd>
         <dt>Experience</dt>
-        <dd>~3 years in embedded software and Layer 2 networking</dd>
+        <dd>{total} in professional embedded software</dd>
         {
           current && (
             <>
-              <dt>Most recent</dt>
+              <dt>{current.data.current ? 'Currently' : 'Most recent'}</dt>
               <dd>
                 {current.data.position} at {current.data.company}
               </dd>
@@ -56,29 +59,30 @@ const paragraphs = site.bio.split('\n\n');
       </dl>
     </section>
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Summary</h2>
-      </div>
-      <div class="prose">
+    <section class="section" aria-labelledby="summary-title">
+      <SectionHead index={2} label="summary" title="The short version" id="summary-title" />
+      <div class="prose" data-reveal>
         {paragraphs.map((paragraph) => <p>{paragraph}</p>)}
       </div>
     </section>
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Engineering interests</h2>
-      </div>
-      <ul class="bullets prose-width">
-        {site.interests.map((interest) => <li>{interest}</li>)}
+    <section class="section" aria-labelledby="interests-title">
+      <SectionHead index={3} label="interests" title="What I want to work on" id="interests-title" />
+      <ul class="interests" data-stagger="80">
+        {
+          site.interests.map((interest, i) => (
+            <li class="spot">
+              <span class="mono">0{i + 1}</span>
+              {interest}
+            </li>
+          ))
+        }
       </ul>
     </section>
 
-    <section class="section" id="skills">
-      <div class="section__head">
-        <h2>Technical skills</h2>
-      </div>
-      <div class="skill-grid">
+    <section class="section" id="skills" aria-labelledby="skills-title">
+      <SectionHead index={4} label="skills" title="Technical skills" id="skills-title" />
+      <div class="skill-grid" data-stagger="60">
         {
           skills.groups.map((group) => (
             <div class="skill-card">
@@ -94,23 +98,17 @@ const paragraphs = site.bio.split('\n\n');
           ))
         }
       </div>
-      <p class="mono muted">
-        Listed, not rated. The case studies are the evidence.
-      </p>
+      <p class="mono muted">Listed, not rated. The case studies are the evidence.</p>
     </section>
 
     {
-      education.length > 0 && (
-        <section class="section" id="education">
-          <div class="section__head">
-            <h2>Education</h2>
-          </div>
-          <div class="timeline">
+      (education.length > 0 || certifications.length > 0) && (
+        <section class="section" id="education" aria-labelledby="education-title">
+          <SectionHead index={5} label="education" title="Education" id="education-title" />
+          <div class="timeline" data-reveal>
             {education.map((entry) => (
               <article class="timeline__item">
-                <span class="mono muted">
-                  {formatRange(entry.data.started, entry.data.ended)}
-                </span>
+                <span class="mono muted">{formatRange(entry.data.started, entry.data.ended)}</span>
                 <h3>
                   {entry.data.degree}
                   {entry.data.field && ` in ${entry.data.field}`}
@@ -118,9 +116,15 @@ const paragraphs = site.bio.split('\n\n');
                 <p class="muted">
                   {entry.data.institution}
                   {entry.data.location && ` · ${entry.data.location}`}
-                  {entry.data.grade &&
-                    ` · CGPA ${entry.data.grade}/${entry.data.gradeScale}`}
+                  {entry.data.grade && ` · CGPA ${entry.data.grade}/${entry.data.gradeScale}`}
                 </p>
+              </article>
+            ))}
+            {certifications.map((cert) => (
+              <article class="timeline__item">
+                <span class="mono muted">Certification</span>
+                <h3>{cert.name}</h3>
+                <p class="muted">{cert.issuer}</p>
               </article>
             ))}
           </div>
@@ -128,31 +132,82 @@ const paragraphs = site.bio.split('\n\n');
       )
     }
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Coding profiles</h2>
-      </div>
-      <dl class="spec-list">
-        <dt>Codeforces</dt>
-        <dd>
-          <a href={site.social.codeforces} rel="me noopener">Yamin1999</a>
-          <span class="muted"> · {site.social.codeforcesNote}</span>
-        </dd>
-        <dt>LeetCode</dt>
-        <dd>
-          <a href={site.social.leetcode} rel="me noopener">Yamin1999</a>
-          <span class="muted"> · {site.social.leetcodeNote}</span>
-        </dd>
-      </dl>
-    </section>
-
-    <section class="section">
-      <div class="btn-row">
-        <a class="btn btn--primary" href={url(site.resume)} download
-          >{site.resumeLabel}</a
-        >
-        <a class="btn" href={url('/projects')}>View projects</a>
+    <section class="section" aria-labelledby="profiles-title">
+      <SectionHead index={6} label="problem-solving" title="Coding profiles" id="profiles-title" />
+      <div class="profiles" data-stagger="90">
+        <a class="profile spot" href={site.social.codeforces} rel="me noopener">
+          <span class="eyebrow">Codeforces</span>
+          <strong>Yamin1999</strong>
+          <span class="muted">{site.social.codeforcesNote}</span>
+        </a>
+        <a class="profile spot" href={site.social.leetcode} rel="me noopener">
+          <span class="eyebrow">LeetCode</span>
+          <strong>Yamin1999</strong>
+          <span class="muted">{site.social.leetcodeNote}</span>
+        </a>
+        <a class="profile spot" href={site.social.github} rel="me noopener">
+          <span class="eyebrow">GitHub</span>
+          <strong>Yamin1999</strong>
+          <span class="muted">Firmware and protocol code</span>
+        </a>
       </div>
     </section>
   </div>
 </Base>
+
+<style>
+  .interests {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+  }
+
+  .interests li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 1.2rem 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .interests .mono {
+    color: var(--signal);
+  }
+
+  .profiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+  }
+
+  .profile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.2rem 1.3rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--ink);
+    transition: transform 0.4s var(--ease-out), border-color 0.3s;
+  }
+
+  .profile:hover {
+    color: var(--ink);
+    transform: translateY(-3px);
+    border-color: var(--line-strong);
+  }
+
+  .profile strong {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+  }
+</style>

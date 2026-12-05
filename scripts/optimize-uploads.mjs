@@ -12,9 +12,11 @@
 
 import { readdirSync, statSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const DIST_UPLOADS = new URL('../dist/uploads', import.meta.url).pathname;
+// fileURLToPath, not .pathname: the latter keeps %20 for spaces in the path.
+const DIST_UPLOADS = fileURLToPath(new URL('../dist/uploads', import.meta.url));
 const MAX_WIDTH = 1600;
 const RESIZABLE = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 

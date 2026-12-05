@@ -1,0 +1,29 @@
+---
+import { url } from '../lib/url';
+
+interface Props {
+  /** Register-style index shown in the label, e.g. 2 renders 0x02. */
+  index: number;
+  label: string;
+  title: string;
+  link?: { href: string; label: string };
+  id?: string;
+}
+
+const { index, label, title, link, id } = Astro.props;
+const address = `0x${index.toString(16).padStart(2, '0').toUpperCase()}`;
+---
+
+<div class="section__head" data-reveal>
+  <div>
+    <span class="sec-label"><b>{address}</b><span data-scramble>{`// ${label}`}</span></span>
+    <h2 id={id}>{title}</h2>
+  </div>
+  {
+    link && (
+      <a href={url(link.href)}>
+        {link.label} <span aria-hidden="true">-&gt;</span>
+      </a>
+    )
+  }
+</div>

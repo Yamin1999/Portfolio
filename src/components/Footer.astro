@@ -25,9 +25,16 @@ const year = new Date().getFullYear();
   <div class="container">
     <div class="site-footer__inner">
       <div class="footer-col">
-        <p class="eyebrow">{site.name}</p>
+        <p class="footer-sig">{site.name}</p>
         <p>{site.tagline}</p>
-        <a class="btn" href={url(site.resume)} download>{site.resumeLabel}</a>
+        <a class="btn" href={url(site.resume)} download>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          {site.resumeLabel}
+        </a>
       </div>
 
       <nav class="footer-col" aria-label="Pages">
@@ -50,7 +57,7 @@ const year = new Date().getFullYear();
 
     <div class="footer-bottom">
       <span>© {year} {site.name} · {site.location}</span>
-      <span class="mono">Built with Astro · content in git</span>
+      <span>[ OK ] Reached target footer. Built with Astro, content in git.</span>
     </div>
   </div>
 </footer>

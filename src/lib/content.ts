@@ -108,6 +108,34 @@ export function formatDuration(start: Date, end?: Date): string {
   return parts.join(' ') || '1 mo';
 }
 
+/** Whole months in a role, counted inclusively the same way formatDuration does. */
+export function monthsBetween(start: Date, end?: Date): number {
+  const to = end ?? new Date();
+  const months =
+    (to.getFullYear() - start.getFullYear()) * 12 +
+    (to.getMonth() - start.getMonth());
+  return Math.max(months, 0) + 1;
+}
+
+/** Total professional experience across every role, in months. */
+export function totalExperienceMonths(
+  roles: { data: { started: Date; ended?: Date; current: boolean } }[],
+): number {
+  return roles.reduce(
+    (sum, role) =>
+      sum +
+      monthsBetween(role.data.started, role.data.current ? undefined : role.data.ended),
+    0,
+  );
+}
+
+/** "3 yr 8 mo" from a month count. */
+export function formatMonths(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years && `${years} yr`, rest && `${rest} mo`].filter(Boolean).join(' ') || '1 mo';
+}
+
 /** Rough reading time, used on posts. */
 export function readingMinutes(body: string | undefined): number {
   const words = (body ?? '').trim().split(/\s+/).length;

@@ -19,13 +19,15 @@ const links = [
   { href: '/blog', label: 'Notes', show: site.sections.showBlog },
   { href: '/contact', label: 'Contact', show: true },
 ].filter((link) => link.show);
+
+const handle = site.name.toLowerCase().replace(/\s+/g, '.');
 ---
 
 <header class="site-header">
-  <div class="container site-header__inner">
-    <a class="brand" href={url('/')}>
+  <div class="site-header__inner">
+    <a class="brand" href={url('/')} aria-label={`${site.name}, home`}>
       <span class="brand__led" aria-hidden="true"></span>
-      {site.name}
+      <span>{handle}<span class="brand__path">:~$</span></span>
     </a>
     <nav class="site-nav" aria-label="Main">
       {
@@ -38,15 +40,39 @@ const links = [
           </a>
         ))
       }
-      <button class="theme-toggle" type="button" aria-label="Switch theme">
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-        </svg>
-      </button>
     </nav>
+    <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+    </button>
+    <button
+      class="icon-btn menu-toggle"
+      type="button"
+      aria-label="Menu"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
+    >
+      <span></span><span></span>
+    </button>
   </div>
+
+  <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile">
+    {
+      links.map((link, i) => (
+        <a
+          href={url(link.href)}
+          style={`--i:${i}`}
+          aria-current={isCurrent(link.href) ? 'page' : undefined}
+        >
+          <span>0{i}</span>
+          {link.label}
+        </a>
+      ))
+    }
+  </nav>
 </header>

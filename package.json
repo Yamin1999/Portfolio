@@ -1,7 +1,7 @@
 {
   "name": "portfolio",
   "version": "1.0.0",
-  "description": "Yamin Haque \u2014 portfolio and engineering notes",
+  "description": "Yamin Haque — portfolio and engineering notes",
   "type": "module",
   "scripts": {
     "dev": "astro dev",
@@ -14,6 +14,9 @@
   "license": "MIT",
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/space-grotesk": "^5.3.0",
     "astro": "^7.2.1"
   },
   "devDependencies": {
