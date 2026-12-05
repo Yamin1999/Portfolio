@@ -1,29 +1,48 @@
 {
   "name": "Yamin Haque",
   "title": "Embedded Software Engineer",
-  "tagline": "Embedded C · Embedded Linux · Layer 2 networking · system debugging",
+  "tagline": "Embedded C/C++ · DPDK & SPDK · Linux networking · Embedded Linux · FreeRTOS · Carrier Ethernet",
   "location": "Mirpur, Dhaka 1216, Bangladesh",
   "email": "yaminhaque1999@gmail.com",
   "photo": "/uploads/yamin-640.webp",
   "availability": "Open to embedded software roles",
-  "heroIntro": "I build and debug C for ARM-based carrier Ethernet switches running embedded Linux and VxWorks - Layer 2 protocols, standards-compliant implementations, and the kernel tracing it takes to make them converge reliably.",
-  "currentFocus": "Around three years of C and Embedded C on carrier Ethernet switching, working command-line first with GCC, GDB and ftrace. Currently open to embedded software and systems roles.",
-  "bio": "Software Engineer (R&D) with around three years developing and debugging C / Embedded C software for ARM-based carrier Ethernet switches running embedded Linux. Experienced in Layer 2 networking, Carrier Ethernet protocols, routing and switching, network security, and standards-based protocol implementation.\n\nStrong expertise in low-level C programming - pointers, bitwise operations, type casting, structure packing, byte-order handling and memory management. Skilled in HAL/driver integration, event-driven hardware notification handling, TCP/UDP communication, performance analysis and embedded debugging.\n\nComfortable with command-line, no-IDE development and debugging workflows, with a solid foundation in microcontrollers and RTOS. Familiar with AI and deep learning technologies, and experienced in collaborating with overseas engineering teams and clients using professional working English.",
+  "heroRoles": [
+    "DPDK packet pipelines on multicore Linux",
+    "high-throughput capture with DPDK and SPDK",
+    "FreeRTOS firmware on ESP32",
+    "embedded Linux on ARM",
+    "Carrier Ethernet protocol stacks",
+    "bare-metal Cortex-M drivers",
+    "the trace that finds the bug"
+  ],
+  "heroIntro": "I write C and C++ for Linux and embedded systems: high-throughput packet capture with DPDK and SPDK, FreeRTOS firmware on ESP32, and the Layer 2 protocol stacks that keep carrier Ethernet rings converging. Most of my best work starts in a packet capture or a kernel trace.",
+  "currentFocus": "At Siliconova I work on high-performance data acquisition with DPDK, SPDK and gRPC: multicore packet reception with CPU affinity and lcore mapping, chasing packet loss and RX queue behaviour, and keeping high-throughput recording pipelines continuous from the NIC to storage.",
+  "bio": "Embedded Software Engineer with nearly four years of professional experience developing, maintaining, debugging and optimising C/C++ software for Linux and ARM-based embedded systems, from carrier Ethernet switches to high-throughput data acquisition.\n\nAt Shanghai BDCOM I spent over three years in an R&D team building Carrier Ethernet protocols - LLDP, ERPS (G.8032), EAPS, CFM/OAM, VLAN, MSTP and SNMP - straight from IEEE, ITU-T and IETF specifications, and chasing down the issues that only show up under real traffic: CPU utilisation, packet processing, timing, convergence, failure recovery and memory pressure. At Headless Technologies I worked on FreeRTOS firmware for ESP32 devices and a Buildroot-based embedded Linux system. Today, at Siliconova, I build high-performance data acquisition pipelines with DPDK, SPDK and gRPC, where packet loss, RX queues and core placement decide whether a recording is complete.\n\nI am most at home on the command line with GCC, GDB, Wireshark, ftrace, trace-cmd and KernelShark, and I write Python to automate the parts of the job that should not be done by hand. Off the clock it is bare-metal Cortex-M firmware and competitive programming.",
   "interests": [
-    "Layer 2 and Carrier Ethernet protocol implementation",
-    "Embedded Linux internals and kernel tracing",
-    "Low-level performance analysis and debugging",
-    "RTOS and microcontroller firmware"
+    "High-throughput packet processing with DPDK and SPDK",
+    "Performance analysis with kernel tracing",
+    "Embedded Linux, Buildroot and the boot path",
+    "Layer 2 and Carrier Ethernet protocol implementation"
+  ],
+  "certifications": [
+    {
+      "name": "Qualified C Engineer",
+      "issuer": "SME Careers"
+    },
+    {
+      "name": "AI for Medical Diagnosis",
+      "issuer": "deeplearning.ai"
+    }
   ],
   "resume": "/uploads/Yamin_Haque_resume.pdf",
-  "resumeLabel": "Download CV (PDF)",
+  "resumeLabel": "Download CV",
   "social": {
     "github": "https://github.com/Yamin1999",
     "linkedin": "https://www.linkedin.com/in/yaminhaque/",
     "codeforces": "https://codeforces.com/profile/Yamin1999",
-    "codeforcesNote": "Solved 100+ problems",
+    "codeforcesNote": "120+ problems solved",
     "leetcode": "https://leetcode.com/Yamin1999",
-    "leetcodeNote": "Solved 70+ problems"
+    "leetcodeNote": "170+ problems solved"
   },
   "contact": {
     "formEndpoint": "",
@@ -31,7 +50,7 @@
   },
   "seo": {
     "title": "Yamin Haque - Embedded Software Engineer",
-    "description": "Embedded Software Engineer with 3+ years of experience developing, debugging, and maintaining C/Embedded C software for ARM-based systems running Embedded Linux and VxWorks. Experienced in firmware development, MCU architecture, hardware/software interfacing, peripheral communication, and low-level debugging. Hands-on experience with STM32 microcontrollers, GPIO, ADC, SPI, I2C, UART, EXTI, timers, and sensor integration through bare-metal firmware development. Strong background in embedded networking, protocol implementation, system-level troubleshooting, and standards-based development. Experienced with GDB, GCC, Wireshark, kernel tracing, and command-line development workflows. Comfortable collaborating with cross functional and overseas engineering teams to develop, test, debug, and deliver reliable embedded products.",
+    "description": "Embedded Software Engineer with nearly four years of C/C++ on Linux and ARM-based systems: high-throughput data acquisition with DPDK, SPDK and gRPC, Carrier Ethernet protocols (ERPS, MSTP, LLDP, CFM/OAM) on embedded Linux and VxWorks, ESP32 firmware on FreeRTOS, Buildroot and bare-metal STM32, with performance analysis in GDB, Wireshark and kernel tracing.",
     "ogImage": ""
   },
   "sections": {

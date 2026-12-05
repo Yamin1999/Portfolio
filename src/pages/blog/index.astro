@@ -12,7 +12,7 @@ const posts = await getPosts();
 >
   <div class="container sections">
     <div class="page-head">
-      <p class="eyebrow">Notes</p>
+      <span class="sec-label"><b>0x06</b><span data-scramble>// notes</span></span>
       <h1>Engineering notes</h1>
       <p class="lede">
         Working notes on protocols, embedded Linux and the debugging techniques
@@ -24,7 +24,7 @@ const posts = await getPosts();
       posts.length === 0 ? (
         <p class="muted">No notes published yet.</p>
       ) : (
-        <div class="post-list">
+        <div class="post-list" data-stagger="80">
           {posts.map((post) => (
             <a class="post-item" href={url(`/blog/${post.id}`)}>
               <span class="mono muted">

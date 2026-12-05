@@ -1,34 +1,58 @@
 ---
 import Base from '../layouts/Base.astro';
 import ProjectCard from '../components/ProjectCard.astro';
-import HeroRing from '../components/HeroRing.astro';
+import SignalField from '../components/SignalField.astro';
+import BootTerminal from '../components/BootTerminal.astro';
+import SectionHead from '../components/SectionHead.astro';
+import Portrait from '../components/Portrait.astro';
+import LogicAnalyzer from '../components/LogicAnalyzer.astro';
+import ExperienceTimeline from '../components/ExperienceTimeline.astro';
+import Capabilities from '../components/Capabilities.astro';
 import site from '../data/site.json';
 import skills from '../data/skills.json';
-import { getFeaturedProjects, getProjects, getPosts, formatDate } from '../lib/content';
+import {
+  getFeaturedProjects,
+  getProjects,
+  getPosts,
+  getExperience,
+  getEducation,
+  getStandards,
+  formatDate,
+  totalExperienceMonths,
+} from '../lib/content';
 import { url } from '../lib/url';
 
-const featured = await getFeaturedProjects(3);
-const allProjects = await getProjects();
-const posts = site.sections.showBlog ? (await getPosts()).slice(0, 2) : [];
+const roles = await getExperience();
+const current = roles.find((role) => role.data.current) ?? roles[0];
+const projects = await getProjects();
+const featured = await getFeaturedProjects(4);
+const standards = await getStandards();
+const education = site.sections.showEducation ? await getEducation() : [];
+const posts = site.sections.showBlog ? (await getPosts()).slice(0, 3) : [];
 
-// Counted from the content rather than hard-coded, so the numbers can't drift
-// out of date as projects are added.
-const standardsCount = new Set(
-  allProjects.flatMap((project) => project.data.standards),
-).size;
+// Every number here is derived from content, so none of them can go stale.
+const months = totalExperienceMonths(roles);
+const solved = [site.social.codeforcesNote, site.social.leetcodeNote]
+  .map((note) => Number((note ?? '').match(/\d+/)?.[0] ?? 0))
+  .reduce((a, b) => a + b, 0);
 
 const stats = [
-  { value: '3 yr', label: 'Embedded C in production' },
-  { value: String(allProjects.length), label: 'Case studies' },
-  { value: String(standardsCount), label: 'Standards implemented' },
-  { value: '170+', label: 'CP problems solved' },
+  { value: months / 12, decimals: 1, unit: 'yrs', label: 'Professional embedded software' },
+  { value: standards.filter((s) => s.data.implemented).length, decimals: 0, unit: '', label: 'Standards implemented in production' },
+  { value: projects.length, decimals: 0, unit: '', label: 'Projects and case studies' },
+  { value: solved, decimals: 0, unit: '+', label: 'Algorithm problems solved' },
 ];
 
-const skillDigest = skills.groups.filter((group) =>
-  ['Programming', 'Systems & RTOS', 'Networking', 'Debugging & Tools'].includes(
-    group.category,
-  ),
-);
+const phrases = site.heroRoles?.length ? site.heroRoles : [site.title];
+const nameWords = site.name.split(' ');
+
+// The ticker is the skills list, flattened, minus the very generic entries.
+const marquee = skills.groups
+  .flatMap((group) => group.items)
+  .filter((item) => !['Bare-metal', 'Linux command line', 'Python automation', 'Embedded C', 'Low-power modes', 'Register-level programming'].includes(item));
+
+const companyShort = (name: string) => name.split(',')[0].split(/\s+/).slice(0, 2).join(' ');
+const bio = site.bio.split('\n\n');
 
 const sameAs = [
   site.social.github,
@@ -44,17 +68,22 @@ const jsonLd = {
   name: site.name,
   jobTitle: site.title,
   email: `mailto:${site.email}`,
-  url: Astro.site?.href,
+  url: Astro.site ? new URL(url('/'), Astro.site).href : undefined,
   image: site.photo ? new URL(url(site.photo), Astro.site).href : undefined,
   address: { '@type': 'PostalAddress', addressLocality: site.location },
-  alumniOf: {
-    '@type': 'CollegeOrUniversity',
-    name: 'Rajshahi University of Engineering & Technology',
-  },
+  worksFor: current ? { '@type': 'Organization', name: current.data.company } : undefined,
+  alumniOf: education.map((e) => ({ '@type': 'CollegeOrUniversity', name: e.data.institution })),
   knowsAbout: [
     'Embedded C',
+    'C++',
+    'DPDK',
+    'SPDK',
+    'gRPC',
+    'Linux networking',
     'Embedded Linux',
-    'Layer 2 networking',
+    'Buildroot',
+    'FreeRTOS',
+    'ESP32',
     'Carrier Ethernet',
     'ERPS (G.8032)',
     'VxWorks',
@@ -65,104 +94,168 @@ const jsonLd = {
 ---
 
 <Base jsonLd={jsonLd}>
-  <section class="hero-band">
-    <div class="container">
-      <div class="hero">
-        <div class="hero__text">
-          {
-            site.availability && (
-              <p class="badge">
-                <span class="badge__dot" />
-                {site.availability}
-              </p>
-            )
-          }
-          <p class="hero__title">{site.title}</p>
-          <h1 class="hero__name">{site.name}</h1>
-          <p class="hero__intro">{site.heroIntro}</p>
-          <div class="btn-row">
-            <a class="btn btn--primary" href={url('/projects')}>View projects</a>
-            <a class="btn" href={url(site.resume)} download>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              {site.resumeLabel}
-            </a>
-            <a class="btn" href={site.social.github} rel="me noopener">GitHub</a>
-            <a class="btn" href={site.social.linkedin} rel="me noopener">
-              LinkedIn
-            </a>
-          </div>
-        </div>
-
+  <section class="hero" aria-labelledby="hero-name">
+    <SignalField />
+    <div class="container hero__grid">
+      <div class="hero__copy">
         {
-          site.photo && (
-            <figure class="hero__figure">
-              <HeroRing />
-              <img
-                class="hero__photo"
-                src={url(site.photo)}
-                width="640"
-                height="640"
-                alt={`${site.name}, ${site.title}`}
-                fetchpriority="high"
-                decoding="async"
-              />
-            </figure>
+          current && (
+            <a class="badge hero__badge" href={url(`/experience#${current.id}`)}>
+              <span class="badge__dot" />
+              <span>
+                Now <strong>{current.data.position}</strong> @ {companyShort(current.data.company)}
+              </span>
+            </a>
           )
         }
+
+        <p class="hero__hello"><span>&gt;</span> hello, world. I'm</p>
+
+        <h1 class="hero__name" id="hero-name">
+          <span class="visually-hidden">{site.name}</span>
+          <span aria-hidden="true">
+            {
+              nameWords.map((word, w) => (
+                <span class={`hero__word ${w === nameWords.length - 1 ? 'hero__word--accent' : ''}`}>
+                  {[...word].map((ch, i) => (
+                    <span class="hero__ch" style={`--i:${w * 6 + i};--j:${i / Math.max(word.length - 1, 1)}`}>{ch}</span>
+                  ))}
+                </span>
+              ))
+            }
+            <span class="hero__caret"></span>
+          </span>
+        </h1>
+
+        <p class="hero__role">
+          <span class="hero__role-k">I build</span>
+          <span class="hero__rot" data-rotate={JSON.stringify(phrases)} aria-hidden="true">{phrases[0]}</span>
+          <span class="visually-hidden">{phrases.join(', ')}</span>
+        </p>
+
+        <p class="hero__intro">{site.heroIntro}</p>
+
+        <div class="btn-row hero__cta">
+          <a class="btn btn--primary" href="#experience" data-magnetic="0.25">
+            Explore my experience
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"></path></svg>
+          </a>
+          <a class="btn" href={url(site.resume)} download data-magnetic="0.2">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            {site.resumeLabel}
+          </a>
+          <span class="hero__socials">
+            <a class="icon-btn" href={site.social.github} rel="me noopener" aria-label="GitHub">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"></path></svg>
+            </a>
+            <a class="icon-btn" href={site.social.linkedin} rel="me noopener" aria-label="LinkedIn">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2ZM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2Zm1.8 13.1H3.6V9h3.5v11.5ZM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0Z"></path></svg>
+            </a>
+            <a class="icon-btn" href={`mailto:${site.email}`} aria-label="Email">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>
+            </a>
+          </span>
+        </div>
       </div>
 
-      <div class="stats">
+      <div class="hero__term">
+        <BootTerminal roles={roles} projects={projects} />
+      </div>
+    </div>
+
+    <a class="hero__scroll" href="#whoami" aria-label="Scroll to the about section">
+      <span class="hero__mouse" aria-hidden="true"><i></i></span>
+      <span>scroll to continue boot</span>
+    </a>
+  </section>
+
+  <div class="marquee" aria-label="Technologies">
+    <div class="marquee__track">
+      {
+        [0, 1].map((copy) => (
+          <div class="marquee__group" aria-hidden={copy === 1 ? 'true' : undefined}>
+            {marquee.map((item) => (
+              <>
+                <span>{item}</span>
+                <i aria-hidden="true">◆</i>
+              </>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="container sections">
+    <section class="section" id="whoami" aria-labelledby="whoami-title">
+      <SectionHead index={1} label="whoami" title="Firmware to fibre, measured in traces" id="whoami-title" />
+      <div class="about">
+        <Portrait />
+        <div class="about__text" data-reveal>
+          {bio.map((paragraph) => <p>{paragraph}</p>)}
+          <div class="about__now spot">
+            <span class="eyebrow">Right now</span>
+            <p>{site.currentFocus}</p>
+          </div>
+          <div class="btn-row">
+            <a class="btn" href={url('/about')}>More about me <span aria-hidden="true">-&gt;</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats" data-stagger="100">
         {
           stats.map((stat) => (
             <div class="stat">
-              <span class="stat__value">{stat.value}</span>
+              <span class="stat__value">
+                <span data-count={stat.value} data-decimals={stat.decimals}>
+                  {stat.value.toFixed(stat.decimals)}
+                </span>
+                {stat.unit && <small>{stat.unit}</small>}
+              </span>
               <span class="stat__label">{stat.label}</span>
             </div>
           ))
         }
       </div>
-    </div>
-  </section>
-
-  <div class="container sections">
-    <section class="section">
-      <div class="section__head">
-        <h2>Selected projects</h2>
-        <a href={url('/projects')}>All projects →</a>
-      </div>
-      <div class="card-grid">
-        {featured.map((project) => <ProjectCard project={project} />)}
-      </div>
     </section>
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Current focus</h2>
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <SectionHead
+        index={2}
+        label="experience"
+        title="Where I've shipped code"
+        id="experience-title"
+        link={{ href: '/experience', label: 'Full experience' }}
+      />
+      <div data-reveal>
+        <LogicAnalyzer roles={roles} education={education} projects={projects} />
       </div>
-      <p class="lede">{site.currentFocus}</p>
+      <ExperienceTimeline roles={roles} compact />
     </section>
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Skills</h2>
-        <a href={url('/about#skills')}>Full list →</a>
-      </div>
-      <div class="skill-grid">
+    <section class="section" id="capabilities" aria-labelledby="capabilities-title">
+      <SectionHead index={3} label="capabilities" title="What I do, down to the register" id="capabilities-title" />
+      <Capabilities standards={standards} />
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <SectionHead
+        index={4}
+        label="projects"
+        title="Selected builds"
+        id="projects-title"
+        link={{ href: '/projects', label: 'All projects' }}
+      />
+      <div class="card-grid card-grid--2" data-stagger="110">
         {
-          skillDigest.map((group) => (
-            <div class="skill-card">
-              <div class="skill-card__head">
-                <span class="eyebrow">{group.category}</span>
-              </div>
-              <div class="chips">
-                {group.items.map((item) => (
-                  <span class="chip">{item}</span>
-                ))}
-              </div>
+          featured.map((project) => (
+            <div class="card-slot">
+              <ProjectCard project={project} />
             </div>
           ))
         }
@@ -171,17 +264,18 @@ const jsonLd = {
 
     {
       posts.length > 0 && (
-        <section class="section">
-          <div class="section__head">
-            <h2>Engineering notes</h2>
-            <a href={url('/blog')}>All notes →</a>
-          </div>
-          <div class="post-list">
+        <section class="section" id="notes" aria-labelledby="notes-title">
+          <SectionHead
+            index={5}
+            label="notes"
+            title="Engineering notes"
+            id="notes-title"
+            link={{ href: '/blog', label: 'All notes' }}
+          />
+          <div class="post-list" data-stagger="90">
             {posts.map((post) => (
               <a class="post-item" href={url(`/blog/${post.id}`)}>
-                <span class="mono muted">
-                  {formatDate(post.data.publishedAt)}
-                </span>
+                <span class="mono muted">{formatDate(post.data.publishedAt)}</span>
                 <h3 class="post-item__title">{post.data.title}</h3>
                 <p class="card__summary">{post.data.excerpt}</p>
               </a>
@@ -191,16 +285,361 @@ const jsonLd = {
       )
     }
 
-    <section class="section">
-      <div class="section__head">
-        <h2>Get in touch</h2>
+    <section class="cta spot" id="contact" aria-labelledby="cta-title" data-reveal="scale">
+      <div class="cta__ping" aria-hidden="true">
+        <p><b>$</b> ping yamin</p>
+        <p>PING yamin ({site.location.split(',').slice(-1)[0].trim()}): 56 data bytes</p>
+        <p>64 bytes: icmp_seq=1 ttl=64 time=&lt;1 day</p>
       </div>
+      <h2 id="cta-title">Let's build something that <span class="grad-text">boots fast</span> and stays up.</h2>
       <p class="lede">
-        Open to embedded software and systems roles. The fastest way to reach me
-        is <a href={`mailto:${site.email}`}>{site.email}</a>, or use the <a
-          href={url('/contact')}>contact form</a
-        >.
+        {site.availability}. Embedded Linux, firmware, protocol work or a
+        performance problem nobody has traced yet: I'd like to hear about it.
       </p>
+      <div class="btn-row cta__row">
+        <button class="btn btn--primary" type="button" data-copy={site.email} data-magnetic="0.25">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span data-copy-label>{site.email}</span>
+        </button>
+        <a class="btn" href={url('/contact')}>Send a message</a>
+        <a class="btn" href={site.social.linkedin} rel="me noopener">LinkedIn</a>
+      </div>
     </section>
   </div>
 </Base>
+
+<style>
+  /* --- hero ---------------------------------------------------------------- */
+
+  .hero {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: calc(var(--header-h) + 3rem) 0 5.5rem;
+  }
+
+  .hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: clamp(2rem, 4vw, 4rem);
+    align-items: center;
+  }
+
+  @media (max-width: 62rem) {
+    .hero__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hero__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
+  .hero__badge {
+    color: var(--ink);
+    animation: rise 0.9s var(--ease-out) both;
+  }
+
+  .hero__badge:hover {
+    color: var(--ink);
+    border-color: var(--signal);
+  }
+
+  .hero__hello {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--ink-2);
+    margin-bottom: -0.6rem;
+    animation: rise 0.9s 0.1s var(--ease-out) both;
+  }
+
+  .hero__hello span {
+    color: var(--signal);
+  }
+
+  .hero__name {
+    font-size: var(--step-5);
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+    font-weight: 700;
+  }
+
+  .hero__word {
+    display: inline-block;
+    white-space: nowrap;
+    margin-right: 0.22em;
+  }
+
+  .hero__ch {
+    display: inline-block;
+    animation: char-in 1s var(--ease-out) both;
+    animation-delay: calc(0.25s + var(--i) * 45ms);
+  }
+
+  /* Each letter of the surname is mixed a little further from ink towards the
+     signal colour, which reads as a gradient without clipping tricks that
+     break on per-letter transforms. */
+  .hero__word--accent .hero__ch {
+    color: color-mix(in oklab, var(--ink), var(--signal) calc(var(--j) * 85%));
+    text-shadow: 0 0 40px rgb(var(--signal-rgb) / calc(var(--j) * 0.35));
+  }
+
+  @keyframes char-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.55em) rotate(6deg);
+      filter: blur(8px);
+    }
+  }
+
+  .hero__caret {
+    display: inline-block;
+    width: 0.09em;
+    height: 0.8em;
+    margin-left: -0.12em;
+    vertical-align: -0.04em;
+    background: var(--signal);
+    box-shadow: 0 0 18px var(--signal);
+    animation: led 1.05s steps(2, jump-none) infinite;
+  }
+
+  .hero__role {
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink-2);
+    min-height: 1.3em;
+    animation: rise 0.9s 0.6s var(--ease-out) both;
+  }
+
+  @media (max-width: 40rem) {
+    /* Phrases wrap on phones; reserve two lines so rotating them never
+       shifts the content below. */
+    .hero__role {
+      min-height: 2.7em;
+    }
+  }
+
+  .hero__rot {
+    margin-left: 0.3em;
+    color: var(--signal);
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    letter-spacing: -0.03em;
+    border-bottom: 1px dashed rgb(var(--signal-rgb) / 0.5);
+  }
+
+  .hero__intro {
+    color: var(--ink-2);
+    font-size: var(--step-1);
+    max-width: 38rem;
+    animation: rise 0.9s 0.75s var(--ease-out) both;
+  }
+
+  .hero__cta {
+    margin-top: 0.4rem;
+    animation: rise 0.9s 0.9s var(--ease-out) both;
+  }
+
+  .hero__socials {
+    display: inline-flex;
+    gap: 0.45rem;
+    margin-left: 0.25rem;
+  }
+
+  .hero__socials .icon-btn {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .hero__term {
+    animation: rise-term 1.2s 0.5s var(--ease-out) both;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+
+  @keyframes rise-term {
+    from {
+      opacity: 0;
+      transform: perspective(1200px) rotateY(-10deg) translateY(30px) scale(0.96);
+    }
+  }
+
+  .hero__scroll {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    animation: rise 1s 1.4s var(--ease-out) both;
+  }
+
+  .hero__scroll:hover {
+    color: var(--signal);
+  }
+
+  .hero__mouse {
+    width: 1.15rem;
+    height: 1.8rem;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    display: flex;
+    justify-content: center;
+    padding-top: 0.3rem;
+  }
+
+  .hero__mouse i {
+    width: 2px;
+    height: 0.35rem;
+    border-radius: 2px;
+    background: var(--signal);
+    animation: wheel 1.8s var(--ease-out) infinite;
+  }
+
+  @keyframes wheel {
+    from {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(0.55rem);
+      opacity: 0;
+    }
+  }
+
+  @media (max-height: 44rem), (max-width: 62rem) {
+    .hero__scroll {
+      display: none;
+    }
+  }
+
+  /* --- whoami -------------------------------------------------------------- */
+
+  .about {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: center;
+  }
+
+  @media (max-width: 52rem) {
+    .about {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .about__text {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    color: var(--ink-2);
+    font-size: 1.04rem;
+  }
+
+  .about__text > p:first-child {
+    color: var(--ink);
+    font-size: var(--step-1);
+  }
+
+  .about__now {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 1rem 1.2rem;
+    border: 1px solid rgb(var(--signal-rgb) / 0.25);
+    border-left: 3px solid var(--signal);
+    border-radius: var(--radius);
+    background: rgb(var(--signal-rgb) / 0.05);
+  }
+
+  .about__now p {
+    color: var(--ink);
+  }
+
+  /* --- projects ------------------------------------------------------------ */
+
+  .card-grid--2 {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  }
+
+  /* --- contact CTA --------------------------------------------------------- */
+
+  .cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1.4rem;
+    padding: clamp(2.5rem, 6vw, 5rem) clamp(1.25rem, 5vw, 4rem);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius-lg) + 8px);
+    background:
+      radial-gradient(40rem 20rem at 50% 0%, rgb(var(--signal-rgb) / 0.12), transparent 70%),
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 32px 32px,
+      var(--surface-solid);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .cta h2 {
+    font-size: var(--step-4);
+    letter-spacing: -0.04em;
+    max-width: 22ch;
+  }
+
+  .cta .lede {
+    max-width: 52ch;
+  }
+
+  .cta__ping {
+    font-family: var(--font-mono);
+    font-size: var(--step--2);
+    color: var(--ink-3);
+    text-align: left;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--bg);
+  }
+
+  .cta__ping b {
+    color: var(--signal);
+  }
+
+  .cta__ping p:last-child {
+    color: var(--signal);
+  }
+
+  .cta__row {
+    justify-content: center;
+  }
+
+  .cta [data-copy] {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 30rem) {
+    .cta [data-copy] {
+      white-space: normal;
+      word-break: break-all;
+    }
+  }
+</style>

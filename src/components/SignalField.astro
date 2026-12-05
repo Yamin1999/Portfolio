@@ -1,0 +1,25 @@
+---
+/** Animated PCB background. See src/scripts/signal-field.ts. */
+---
+
+<canvas class="signal-field" data-signal-field aria-hidden="true"></canvas>
+
+<style>
+  .signal-field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 75% 85% at 70% 45%, #000 30%, transparent 78%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 85% at 70% 45%, #000 30%, transparent 78%);
+  }
+</style>
+
+<script>
+  import { mountSignalField } from '../scripts/signal-field.ts';
+  document
+    .querySelectorAll<HTMLCanvasElement>('[data-signal-field]')
+    .forEach((canvas) => mountSignalField(canvas));
+</script>

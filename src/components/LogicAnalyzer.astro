@@ -1,0 +1,583 @@
+---
+/**
+ * Career overview drawn as a logic-analyzer capture: one channel per role,
+ * education on CH0, and a "builds" channel pulsing for each shipped project.
+ * Every edge is computed from the content collections, so a new role added in
+ * the CMS shows up here on the next build with no code change.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { url } from '../lib/url';
+import { formatMonths, monthsBetween, formatRange } from '../lib/content';
+
+interface Props {
+  roles: CollectionEntry<'experience'>[];
+  education: CollectionEntry<'education'>[];
+  projects: CollectionEntry<'projects'>[];
+  /** Where channel labels link to: the experience page, or '' for this page. */
+  linkBase?: string;
+}
+
+const { roles, education, projects, linkBase = '/experience' } = Astro.props;
+
+const now = new Date();
+const initials = (s: string) =>
+  s
+    .split(/\s+/)
+    .filter((w) => /^[A-Z]/.test(w))
+    .map((w) => w[0])
+    .join('');
+const degreeShort: Record<string, string> = {
+  'Bachelor of Science': 'B.Sc.',
+  'Master of Science': 'M.Sc.',
+};
+const companyShort = (name: string) => name.split(',')[0].split(/\s+/).slice(0, 2).join(' ');
+
+type Channel = {
+  id: string;
+  name: string;
+  sub: string;
+  /** What fits on a phone: the company for roles, the degree for education. */
+  short: string;
+  start: Date;
+  end: Date;
+  live: boolean;
+  kind: 'edu' | 'role';
+  tag: string;
+  range: string;
+};
+
+const channels: Channel[] = [
+  ...education.map((entry) => ({
+    id: entry.id,
+    name: `${degreeShort[entry.data.degree] ?? entry.data.degree} ${entry.data.field ? initials(entry.data.field) : ''}`.trim(),
+    sub: initials(entry.data.institution),
+    short: `${degreeShort[entry.data.degree] ?? entry.data.degree}`,
+    start: entry.data.started,
+    end: entry.data.ended ?? now,
+    live: !entry.data.ended,
+    kind: 'edu' as const,
+    tag: formatMonths(monthsBetween(entry.data.started, entry.data.ended)),
+    range: formatRange(entry.data.started, entry.data.ended),
+  })),
+  ...[...roles]
+    .sort((a, b) => a.data.started.getTime() - b.data.started.getTime())
+    .map((role) => {
+      const end = role.data.current || !role.data.ended ? undefined : role.data.ended;
+      return {
+        id: role.id,
+        name: role.data.position,
+        sub: companyShort(role.data.company),
+        short: companyShort(role.data.company),
+        start: role.data.started,
+        end: end ?? now,
+        live: !end,
+        kind: 'role' as const,
+        tag: formatMonths(monthsBetween(role.data.started, end)),
+        range: formatRange(role.data.started, end, !end),
+      };
+    }),
+];
+
+const builds = projects
+  .filter((p) => p.data.repo || p.data.context !== 'professional')
+  .map((p) => {
+    const end = p.data.ongoing ? now : (p.data.ended ?? p.data.started);
+    return { id: p.id, title: p.data.title, start: p.data.started, end };
+  });
+
+const first = new Date(
+  Math.min(...channels.map((c) => c.start.getTime()), ...builds.map((b) => b.start.getTime())),
+);
+const domainStart = new Date(first.getFullYear(), 0, 1);
+const domainEnd = new Date(now.getFullYear(), now.getMonth() + 4, 1);
+const span = domainEnd.getTime() - domainStart.getTime();
+const x = (d: Date) => ((d.getTime() - domainStart.getTime()) / span) * 1000;
+const pct = (d: Date) => `${(x(d) / 10).toFixed(3)}%`;
+
+const LOW = 31;
+const HIGH = 9;
+const EDGE = 3;
+const wave = (segments: { a: number; b: number }[]) => {
+  let d = `M0 ${LOW}`;
+  for (const { a, b } of segments) {
+    const end = Math.max(b, a + EDGE * 2);
+    d += ` H${a.toFixed(1)} L${(a + EDGE).toFixed(1)} ${HIGH} H${end.toFixed(1)} L${(end + EDGE).toFixed(1)} ${LOW}`;
+  }
+  return `${d} H1000`;
+};
+const area = (segments: { a: number; b: number }[]) =>
+  segments
+    .map(({ a, b }) => {
+      const end = Math.max(b, a + EDGE * 2);
+      return `M${a.toFixed(1)} ${LOW} L${(a + EDGE).toFixed(1)} ${HIGH} H${end.toFixed(1)} L${(end + EDGE).toFixed(1)} ${LOW} Z`;
+    })
+    .join(' ');
+
+const years: number[] = [];
+for (let y = domainStart.getFullYear(); y <= now.getFullYear(); y += 1) years.push(y);
+
+const href = (id: string) => (linkBase ? url(`${linkBase}#${id}`) : `#${id}`);
+const totalChannels = channels.length + (builds.length ? 1 : 0);
+---
+
+<figure class="la spot" data-active data-la data-start={domainStart.getTime()} data-span={span}>
+  <figcaption class="la__head">
+    <span class="la__title"><span class="la__rec" aria-hidden="true"></span>career.capture</span>
+    <span class="la__meta">
+      {totalChannels} ch · {domainStart.getFullYear()} -&gt; now · 1 sample / month
+    </span>
+  </figcaption>
+
+  <div class="la__grid">
+    <div class="la__labels">
+      {
+        channels.map((c, i) => (
+          <a class="la__label" href={href(c.id)} style={`--i:${i}`}>
+            <span class="la__ch" data-kind={c.kind}>CH{i}</span>
+            <span class="la__name">
+              <b>{c.name}</b>
+              <span>{c.sub}</span>
+              <i class="la__short">{c.short}</i>
+            </span>
+          </a>
+        ))
+      }
+      {
+        builds.length > 0 && (
+          <a class="la__label" href={url('/projects')} style={`--i:${channels.length}`}>
+            <span class="la__ch" data-kind="build">CH{channels.length}</span>
+            <span class="la__name">
+              <b>Builds</b>
+              <span>{builds.length} shipped</span>
+              <i class="la__short">Builds</i>
+            </span>
+          </a>
+        )
+      }
+      <div class="la__label la__label--axis" aria-hidden="true"></div>
+    </div>
+
+    <div class="la__plot" data-la-plot>
+      <div class="la__years" aria-hidden="true">
+        {years.map((y) => <i style={`left:${pct(new Date(y, 0, 1))}`}></i>)}
+      </div>
+
+      {
+        channels.map((c, i) => {
+          const seg = [{ a: x(c.start), b: x(c.end) }];
+          return (
+            <div class="la__row" data-kind={c.kind} style={`--i:${i}`}>
+              <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+                <path class="la__area" d={area(seg)} />
+                <path class="la__wave" d={c.live ? wave(seg).replace(/ L[\d.]+ 31 H1000$/, '') : wave(seg)} />
+              </svg>
+              <span class="la__tag" style={`left:${pct(c.start)}`}>
+                {c.tag}
+              </span>
+              {c.live && <span class="la__live" style={`left:${pct(c.end)}`} aria-hidden="true" />}
+              <span class="visually-hidden">
+                {c.name}, {c.sub}: {c.range}, {c.tag}
+              </span>
+            </div>
+          );
+        })
+      }
+
+      {
+        builds.length > 0 && (
+          <div class="la__row" data-kind="build" style={`--i:${channels.length}`}>
+            <svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+              <path class="la__area" d={area(builds.map((b) => ({ a: x(b.start), b: x(b.end) })))} />
+              <path class="la__wave" d={wave(builds.map((b) => ({ a: x(b.start), b: x(b.end) })))} />
+            </svg>
+            {builds.map((b) => (
+              <a
+                class="la__pulse"
+                href={url(`/projects/${b.id}`)}
+                style={`left:${pct(b.start)};width:max(14px, ${((x(b.end) - x(b.start)) / 10).toFixed(3)}%)`}
+                data-name={b.title}
+                aria-label={b.title}
+              />
+            ))}
+          </div>
+        )
+      }
+
+      <div class="la__axis" aria-hidden="true">
+        {years.map((y) => <span style={`left:${pct(new Date(y, 0, 1))}`}>{y}</span>)}
+      </div>
+
+      <div class="la__now" style={`left:${pct(now)}`} aria-hidden="true"><span>now</span></div>
+      <div class="la__cursor" data-la-cursor aria-hidden="true"><span data-la-readout></span></div>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .la {
+    --row: 3.4rem;
+    --label-w: 15rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-solid) 75%, transparent);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    font-family: var(--font-mono);
+  }
+
+  .la__head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 0.8rem 1.1rem;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--step--2);
+    color: var(--ink-3);
+  }
+
+  .la__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--ink);
+  }
+
+  .la__rec {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--fault);
+    box-shadow: 0 0 10px var(--fault);
+    animation: led 1.4s steps(2, jump-none) infinite;
+  }
+
+  .la__grid {
+    display: grid;
+    grid-template-columns: var(--label-w) minmax(0, 1fr);
+  }
+
+  .la__labels {
+    border-right: 1px solid var(--line);
+  }
+
+  .la__label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: var(--row);
+    padding: 0 1rem;
+    border-bottom: 1px dashed var(--line);
+    color: var(--ink);
+    transition: background 0.25s;
+  }
+
+  .la__label:hover {
+    background: rgb(var(--signal-rgb) / 0.05);
+    color: var(--ink);
+  }
+
+  .la__label--axis {
+    height: 2rem;
+    border-bottom: 0;
+  }
+
+  .la__ch {
+    flex: none;
+    font-size: 0.66rem;
+    padding: 0.12rem 0.38rem;
+    border-radius: 4px;
+    color: var(--on-signal);
+    background: var(--signal);
+  }
+
+  .la__ch[data-kind='edu'] {
+    background: var(--signal-2);
+  }
+
+  .la__ch[data-kind='build'] {
+    background: var(--led);
+  }
+
+  .la__name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .la__name b {
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .la__name span {
+    font-size: 0.68rem;
+    color: var(--ink-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .la__plot {
+    position: relative;
+    cursor: crosshair;
+  }
+
+  .la__years i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: var(--line);
+  }
+
+  .la__row {
+    --c: var(--signal);
+    --c-rgb: var(--signal-rgb);
+    position: relative;
+    height: var(--row);
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .la__row[data-kind='edu'] {
+    --c: var(--signal-2);
+    --c-rgb: var(--signal-2-rgb);
+  }
+
+  .la__row[data-kind='build'] {
+    --c: var(--led);
+    --c-rgb: var(--led-rgb);
+  }
+
+  .la__row svg {
+    position: absolute;
+    inset: 0.35rem 0;
+    width: 100%;
+    height: calc(100% - 0.7rem);
+    overflow: visible;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 1.8s cubic-bezier(0.65, 0, 0.35, 1);
+    transition-delay: calc(var(--i) * 220ms + 200ms);
+  }
+
+  :global(html:not(.js)) .la__row svg,
+  :global(.reveal-fallback) .la__row svg,
+  .la:global(.was-active) .la__row svg {
+    clip-path: inset(0 -2% 0 0);
+  }
+
+  .la__wave {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    filter: drop-shadow(0 0 4px rgb(var(--c-rgb) / 0.8));
+  }
+
+  .la__area {
+    fill: rgb(var(--c-rgb) / 0.1);
+  }
+
+  .la__tag {
+    position: absolute;
+    top: 50%;
+    transform: translate(0.7rem, -50%);
+    font-size: 0.66rem;
+    color: var(--c);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+    transition-delay: calc(var(--i) * 220ms + 1.4s);
+  }
+
+  :global(html:not(.js)) .la__tag,
+  :global(.reveal-fallback) .la__tag,
+  .la:global(.was-active) .la__tag {
+    opacity: 1;
+  }
+
+  .la__live {
+    position: absolute;
+    top: 0.35rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin: calc((var(--row) - 0.7rem) * 0.225 - 0.275rem) 0 0 -0.275rem;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 12px var(--c);
+  }
+
+  .la__live::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--c);
+    animation: ping 1.6s var(--ease-out) infinite;
+  }
+
+  .la__pulse {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+  }
+
+  .la__pulse::after {
+    content: attr(data-name);
+    position: absolute;
+    bottom: calc(100% - 0.2rem);
+    left: 50%;
+    transform: translate(-50%, 4px);
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--surface-solid);
+    color: var(--ink);
+    font-size: 0.66rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.25s var(--ease-out);
+  }
+
+  .la__pulse:hover::after,
+  .la__pulse:focus-visible::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .la__axis {
+    position: relative;
+    height: 2rem;
+  }
+
+  .la__axis span {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 0.64rem;
+    color: var(--ink-3);
+  }
+
+  .la__axis span:first-child {
+    transform: translate(0.25rem, -50%);
+  }
+
+  .la__now,
+  .la__cursor {
+    position: absolute;
+    top: 0;
+    bottom: 2rem;
+    width: 1px;
+    pointer-events: none;
+  }
+
+  .la__now {
+    background: repeating-linear-gradient(to bottom, var(--fault) 0 4px, transparent 4px 8px);
+  }
+
+  .la__now span,
+  .la__cursor span {
+    position: absolute;
+    bottom: -1.65rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.62rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  /* "now" always sits near the right edge, so its tag hangs to the left of
+     the cursor line instead of centring and getting clipped. */
+  .la__now span {
+    left: auto;
+    right: -1px;
+    transform: none;
+    background: var(--fault);
+    color: #fff;
+  }
+
+  .la__cursor {
+    background: var(--ink-2);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .la__cursor span {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .la__plot:hover .la__cursor {
+    opacity: 0.8;
+  }
+
+  .la__short {
+    display: none;
+  }
+
+  @media (max-width: 46rem) {
+    .la {
+      --label-w: 7.5rem;
+      --row: 3.2rem;
+    }
+    .la__name span,
+    .la__name b {
+      display: none;
+    }
+    .la__short {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      font-style: normal;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .la__ch {
+      display: none;
+    }
+    .la__axis span:nth-child(even) {
+      display: none;
+    }
+    .la__tag {
+      display: none;
+    }
+  }
+
+  @media (hover: none) {
+    .la__cursor {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  document.querySelectorAll<HTMLElement>('[data-la]').forEach((root) => {
+    const plot = root.querySelector<HTMLElement>('[data-la-plot]');
+    const cursor = root.querySelector<HTMLElement>('[data-la-cursor]');
+    const readout = root.querySelector<HTMLElement>('[data-la-readout]');
+    const start = Number(root.dataset.start);
+    const span = Number(root.dataset.span);
+    if (!plot || !cursor || !readout) return;
+    plot.addEventListener('pointermove', (event) => {
+      const rect = plot.getBoundingClientRect();
+      const f = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 1);
+      cursor.style.left = `${f * 100}%`;
+      const date = new Date(start + f * span);
+      readout.textContent = `${months[date.getMonth()]} ${date.getFullYear()}`;
+    });
+  });
+</script>

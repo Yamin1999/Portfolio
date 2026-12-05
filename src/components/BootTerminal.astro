@@ -1,0 +1,381 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import site from '../data/site.json';
+import skills from '../data/skills.json';
+import { url } from '../lib/url';
+import { formatMonthYear, formatMonths, totalExperienceMonths } from '../lib/content';
+
+interface Props {
+  roles: CollectionEntry<'experience'>[];
+  projects: CollectionEntry<'projects'>[];
+}
+
+const { roles, projects } = Astro.props;
+const uptime = formatMonths(totalExperienceMonths(roles));
+const host = 'lcore0';
+const prompt = `yamin@${host}:~$`;
+
+/* The boot log. Every claim in it is backed by the experience entries. */
+const boot: { ts: string; sub: string; text: string }[] = [
+  { ts: '0.000000', sub: 'boot', text: `${site.name}, ${site.title}` },
+  { ts: '0.004211', sub: 'lang', text: 'C, C++ and Python registered' },
+  { ts: '0.061337', sub: 'eal', text: 'DPDK EAL up, worker lcores pinned to RX queues' },
+  { ts: '0.093540', sub: 'spdk', text: 'storage bdev attached, recording pipeline armed' },
+  { ts: '0.104882', sub: 'grpc', text: 'control-plane service listening' },
+  { ts: '0.251006', sub: 'rtos', text: 'FreeRTOS scheduler up on ESP32: BLE, Wi-Fi, GSM/GPRS, TLS' },
+  { ts: '0.330117', sub: 'buildroot', text: 'rootfs mounted on Raspberry Pi Zero' },
+  { ts: '0.402417', sub: 'l2', text: 'ERPS G.8032 ring converged, RPL blocked' },
+  { ts: '0.513870', sub: 'l2', text: 'MSTP, LLDP, CFM/OAM, VLAN, SNMP online' },
+  { ts: '0.688120', sub: 'trace', text: 'ftrace + trace-cmd attached, KernelShark ready' },
+  { ts: '1.024000', sub: 'uptime', text: `${uptime} of professional embedded software` },
+];
+
+const pad = (s: string) => `[${s.padStart(12, ' ')}]`;
+
+const period = (role: CollectionEntry<'experience'>) =>
+  `${formatMonthYear(role.data.started)} -> ${role.data.current || !role.data.ended ? 'now' : formatMonthYear(role.data.ended)}`;
+
+const commands = {
+  help: {
+    out: [
+      'Available commands:',
+      '  whoami        who is this',
+      '  experience    where I have worked',
+      '  skills        the toolbox',
+      '  projects      things I have built',
+      '  contact       how to reach me',
+      '  cv            download my CV',
+      '  cd <page>     about, experience, projects, standards, notes, contact',
+      '  uname -a  uptime  dmesg  clear',
+    ],
+  },
+  whoami: {
+    out: [site.name, `${site.title} · ${site.location}`, site.tagline],
+  },
+  experience: {
+    out: [
+      ...roles.flatMap((role) => [
+        `[${period(role)}]`,
+        `  ${role.data.position} @ ${role.data.company.split(',')[0]}`,
+      ]),
+      '',
+      { text: '-> open the full timeline', href: url('/experience') },
+    ],
+  },
+  skills: {
+    out: skills.groups.map(
+      (group) => `${group.category.padEnd(22, ' ')} ${group.items.join(', ')}`,
+    ),
+  },
+  projects: {
+    out: projects.map((project) => ({
+      text: `-> ${project.data.title}`,
+      href: url(`/projects/${project.id}`),
+    })),
+  },
+  contact: {
+    out: [
+      { text: `mail     ${site.email}`, href: `mailto:${site.email}` },
+      { text: `github   ${site.social.github.replace('https://', '')}`, href: site.social.github },
+      { text: `linkedin ${site.social.linkedin.replace('https://www.', '')}`, href: site.social.linkedin },
+    ],
+  },
+  cv: { out: ['Fetching cv.pdf ...'], download: url(site.resume) },
+  'uname -a': { out: [`Linux ${host} 6.8.0-yamin #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux`] },
+  uptime: { out: [` up ${uptime} in embedded software, load average: 0.42, 0.37, 0.31`] },
+  ls: { out: ['about/  experience/  projects/  standards/  notes/  contact/  cv.pdf'] },
+  pwd: { out: ['/home/yamin'] },
+  'sudo hire yamin': {
+    out: ['[sudo] password for recruiter: ********', 'Permission granted. Opening a new email ...'],
+    go: `mailto:${site.email}?subject=Let's%20talk`,
+  },
+  'cd about': { out: ['-> /about'], go: url('/about') },
+  'cd experience': { out: ['-> /experience'], go: url('/experience') },
+  'cd projects': { out: ['-> /projects'], go: url('/projects') },
+  'cd standards': { out: ['-> /standards'], go: url('/standards') },
+  'cd notes': { out: ['-> /notes'], go: url('/blog') },
+  'cd contact': { out: ['-> /contact'], go: url('/contact') },
+  exit: { out: ['logout. The rest of the page is still below.'] },
+};
+
+const aliases = {
+  exp: 'experience',
+  work: 'experience',
+  'ls experience': 'experience',
+  'ls projects': 'projects',
+  resume: 'cv',
+  'cat cv.pdf': 'cv',
+  'man yamin': 'whoami',
+  about: 'cd about',
+  'cd blog': 'cd notes',
+  '?': 'help',
+  'sudo hire': 'sudo hire yamin',
+  'hire yamin': 'sudo hire yamin',
+};
+
+const termData = JSON.stringify({ prompt, commands, aliases });
+const quick = ['whoami', 'experience', 'skills', 'sudo hire yamin'];
+---
+
+<div class="term spot" data-terminal>
+  <div class="term__bar">
+    <span class="term__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="term__title">{prompt.replace(/\$$/, '')} - dmesg</span>
+    <span class="term__tty">tty0</span>
+  </div>
+  <div class="term__body" data-term-body>
+    <ol class="term__log" data-term-log aria-label="Boot log">
+      {
+        boot.map((line) => (
+          <li class="term__line"><span class="ts">{pad(line.ts)}</span> <span class="sub">{`${line.sub}:`}</span> {line.text}</li>
+        ))
+      }
+      <li class="term__line term__line--ok"><span class="ok">[  OK  ]</span> Reached target <b>{site.availability || 'Ready'}</b>.</li>
+    </ol>
+    <div class="term__out" data-term-out aria-live="polite"></div>
+    <form class="term__prompt" data-term-form>
+      <label class="ps1" for="term-input">{prompt}</label>
+      <input
+        id="term-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="type 'help'"
+      />
+    </form>
+  </div>
+  <div class="term__quick" aria-label="Try a command">
+    {quick.map((cmd) => <button type="button" data-term-run={cmd}>{cmd}</button>)}
+  </div>
+  <script type="application/json" data-term-data set:html={termData} />
+</div>
+
+<style>
+  .term {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--surface-solid) 82%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow), 0 0 80px -30px rgb(var(--signal-rgb) / 0.35);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.7;
+    overflow: hidden;
+  }
+
+  .term__bar {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--line);
+    background: rgb(var(--signal-rgb) / 0.03);
+    color: var(--ink-3);
+    font-size: 0.72rem;
+  }
+
+  .term__dots {
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .term__dots i {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-radius: 50%;
+    background: var(--fault);
+    opacity: 0.85;
+  }
+
+  .term__dots i:nth-child(2) {
+    background: var(--led);
+  }
+
+  .term__dots i:nth-child(3) {
+    background: var(--signal);
+  }
+
+  .term__title {
+    flex: 1;
+    text-align: center;
+  }
+
+  .term__tty {
+    color: var(--signal);
+  }
+
+  .term__body {
+    padding: 1rem 1.1rem 0.9rem;
+    height: clamp(17rem, 40vh, 22rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    cursor: text;
+  }
+
+  .term__log {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .term__line {
+    color: var(--ink-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .ts {
+    color: var(--ink-3);
+  }
+
+  .sub {
+    color: var(--signal-2);
+  }
+
+  .ok {
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  .term__line--ok {
+    color: var(--ink);
+    margin-top: 0.35rem;
+  }
+
+  .term__line--ok b {
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  /* Boot replay: lines wipe in left to right in discrete steps, like output
+     arriving over a serial console. */
+  :global(.js) .term:not([data-ready]) .term__line:not(.on) {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  :global(.js) .term .term__line.on {
+    animation: tty 0.32s steps(28, end) both;
+  }
+
+  @keyframes tty {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  :global(.reveal-fallback) .term .term__line {
+    clip-path: none !important;
+  }
+
+  .term__out :global(.term__echo) {
+    color: var(--ink);
+    margin-top: 0.5rem;
+  }
+
+  .term__out :global(.term__res) {
+    color: var(--ink-2);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .term__out :global(a) {
+    color: var(--signal);
+  }
+
+  .term__out :global(a:hover) {
+    text-decoration: underline;
+  }
+
+  .ps1,
+  .term__out :global(.ps1) {
+    color: var(--signal);
+    font-weight: 600;
+  }
+
+  .term__prompt {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+  }
+
+  .term__prompt input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--ink);
+    caret-color: var(--signal);
+    padding: 0;
+  }
+
+  .term__prompt input::placeholder {
+    color: var(--ink-3);
+    opacity: 0.7;
+  }
+
+  .term__quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.75rem 1rem 0.9rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .term__quick button {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .term__quick button::before {
+    content: '$ ';
+    color: var(--signal);
+  }
+
+  .term__quick button:hover {
+    color: var(--ink);
+    border-color: rgb(var(--signal-rgb) / 0.5);
+    background: rgb(var(--signal-rgb) / 0.06);
+  }
+
+  :global(html:not(.js)) .term__prompt,
+  :global(html:not(.js)) .term__quick {
+    display: none;
+  }
+
+  :global(.js) .term:not([data-ready]) .term__prompt,
+  :global(.js) .term:not([data-ready]) .term__quick {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .term__prompt,
+  .term__quick {
+    transition: opacity 0.5s;
+  }
+</style>
+
+<script>
+  import { mountTerminal } from '../scripts/terminal.ts';
+  document
+    .querySelectorAll<HTMLElement>('[data-terminal]')
+    .forEach((root) => mountTerminal(root));
+</script>

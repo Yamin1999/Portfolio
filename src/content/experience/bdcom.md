@@ -7,27 +7,37 @@ location: Banani, Dhaka (Bangladesh office)
 started: 2023-04-01
 ended: 2026-07-31
 current: false
-summary: Designed and implemented Layer 2 networking features in Embedded C for ARM-based carrier Ethernet switches running embedded Linux and VxWorks.
+summary: Developed and maintained embedded C software for ARM-based Carrier Ethernet systems running embedded Linux and VxWorks, from the standard on paper to a protocol that converges in the field.
 responsibilities:
-  - Developed, implemented, tested, and maintained embedded C software for ARM-based Carrier Ethernet sys- tems running Embedded Linux and VxWorks.
-  - Designed and maintained Layer 2 networking firmware including LLDP, ERPS (G.8032), EAPS, CFM/OAM, VLAN, MSTP, and SNMP using GCC, GDB, and command-line development workflows.
-  - Studied and implemented IEEE, ITU-T standards, and relevant RFCs to achieve protocol compliance, inter- operability, and reliable system operation.
-  - Performed low-level debugging and root-cause analysis involving pointers, memory management, packed struc- tures, byte-order conversion, 64-bit counters, and protocol behavior using GDB, Wireshark, trace-cmd, Ker- nelShark, and ftrace.
-  - Analyzed hardware/software interactions and event-driven system behavior while troubleshooting embedded networking and system-level issues.
-  - Collaborated with cross-functional teams and overseas R&D engineers to troubleshoot field issues, improve system stability and convergence, resolve interoperability problems, and deliver customer-specific embedded features.
+  - Developed and maintained embedded C software in an R&D team for ARM-based Carrier Ethernet systems running Embedded Linux and VxWorks.
+  - Researched IEEE, ITU-T and IEC standards and IETF RFCs, and translated protocol requirements into software design, implementation, testing and validation.
+  - Developed and maintained LLDP, ERPS (G.8032), EAPS, CFM/OAM, VLAN, MSTP and SNMP for embedded networking systems.
+  - Worked across the full development lifecycle - feature development, bug fixing, refactoring, interoperability testing and performance analysis.
+  - Investigated complex software and system issues through source-code analysis, packet captures, execution traces, controlled experiments and low-level debugging.
+  - Analysed system behaviour involving CPU utilisation, packet processing, timing, protocol state transitions, convergence, failure recovery, memory usage and resource constraints.
+  - Root-caused low-level defects involving pointers, memory management, packed structures, byte-order conversion and 64-bit counters using GDB, Wireshark, trace-cmd, KernelShark, ftrace, GCC and Scapy.
+  - Wrote Python automation to support engineering workflows, testing, troubleshooting and repetitive development tasks.
+  - Collaborated with overseas R&D engineers and cross-functional teams to analyse requirements, reproduce issues, implement fixes and validate customer-specific functionality.
 tech:
   - C
   - Embedded C
   - Embedded Linux
   - VxWorks
   - ARM
+  - GCC
   - GDB
   - Wireshark
   - ftrace
+  - trace-cmd
+  - KernelShark
+  - Scapy
+  - Python
   - ERPS (G.8032)
+  - EAPS
   - MSTP
   - LLDP
   - CFM / OAM
+  - VLAN
   - SNMP
-order: 1
+order: 2
 ---

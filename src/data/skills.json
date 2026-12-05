@@ -2,50 +2,108 @@
   "groups": [
     {
       "category": "Programming",
-      "items": ["C", "Embedded C", "C++", "PHP"]
-    },
-    {
-      "category": "Systems & RTOS",
-      "items": ["Embedded Linux", "Linux", "VxWorks", "FreeRTOS"]
-    },
-    {
-      "category": "Microcontrollers",
-      "items": ["STM32", "ARM", "Processor low-power modes"]
-    },
-    {
-      "category": "Peripherals & Serial",
-      "items": ["GPIO", "SPI", "I2C", "UART", "Ethernet"]
-    },
-    {
-      "category": "Networking",
       "items": [
-        "TCP",
-        "UDP",
-        "TFTP",
-        "VLAN",
-        "STP / RSTP / MSTP",
-        "LLDP",
-        "ERPS (G.8032)",
-        "EAPS",
-        "SNMP",
-        "CFM / OAM"
+        "C",
+        "C++",
+        "Embedded C",
+        "Python"
       ]
     },
     {
-      "category": "Messaging",
-      "items": ["MQTT", "HTTP / HTTPS"]
+      "category": "Data plane & acquisition",
+      "items": [
+        "DPDK",
+        "SPDK",
+        "gRPC",
+        "Multicore & lcore mapping",
+        "CPU affinity",
+        "RX queue analysis",
+        "Packet capture"
+      ]
     },
     {
-      "category": "Debugging & Tools",
-      "items": ["GDB", "Wireshark", "trace-cmd", "KernelShark", "ftrace", "Scapy"]
+      "category": "Embedded OS",
+      "items": [
+        "Linux",
+        "Embedded Linux",
+        "Buildroot",
+        "VxWorks",
+        "FreeRTOS",
+        "Bare-metal"
+      ]
     },
     {
-      "category": "Web",
-      "items": ["HTML", "CSS", "Bootstrap", "jQuery", "JavaScript"]
+      "category": "Architecture & MCUs",
+      "items": [
+        "ARM Cortex-M",
+        "STM32",
+        "ESP32",
+        "Raspberry Pi Zero",
+        "Register-level programming",
+        "Low-power modes"
+      ]
     },
     {
-      "category": "Data & Version Control",
-      "items": ["MySQL", "Git", "SVN"]
+      "category": "Hardware interfaces",
+      "items": [
+        "GPIO",
+        "ADC",
+        "SPI",
+        "I2C",
+        "UART",
+        "EXTI",
+        "Timers",
+        "Ethernet"
+      ]
+    },
+    {
+      "category": "Connectivity",
+      "items": [
+        "TCP/IP",
+        "UDP",
+        "BLE",
+        "Wi-Fi",
+        "GSM / GPRS",
+        "MQTT",
+        "HTTP / HTTPS",
+        "TLS"
+      ]
+    },
+    {
+      "category": "Protocol development",
+      "items": [
+        "ERPS (G.8032)",
+        "EAPS",
+        "MSTP",
+        "LLDP",
+        "CFM / OAM",
+        "VLAN",
+        "SNMP",
+        "TFTP"
+      ]
+    },
+    {
+      "category": "Debugging & analysis",
+      "items": [
+        "GDB",
+        "GCC",
+        "ST-LINK",
+        "Wireshark",
+        "ftrace",
+        "trace-cmd",
+        "KernelShark",
+        "Scapy"
+      ]
+    },
+    {
+      "category": "Tooling",
+      "items": [
+        "Git",
+        "SVN",
+        "PlatformIO",
+        "Linux command line",
+        "Python automation"
+      ]
     }
   ]
 }

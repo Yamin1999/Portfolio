@@ -1,73 +1,122 @@
 ---
 import Base from '../layouts/Base.astro';
+import SectionHead from '../components/SectionHead.astro';
+import LogicAnalyzer from '../components/LogicAnalyzer.astro';
+import ExperienceTimeline from '../components/ExperienceTimeline.astro';
 import site from '../data/site.json';
-import { getExperience, formatRange, formatDuration } from '../lib/content';
+import {
+  getExperience,
+  getEducation,
+  getProjects,
+  formatRange,
+  formatMonths,
+  totalExperienceMonths,
+} from '../lib/content';
 import { url } from '../lib/url';
 
 const roles = await getExperience();
+const education = site.sections.showEducation ? await getEducation() : [];
+const projects = await getProjects();
+const total = formatMonths(totalExperienceMonths(roles));
+const companies = new Set(roles.map((role) => role.data.company)).size;
+const certifications = site.certifications ?? [];
 ---
 
 <Base
   title="Experience"
-  description={`Professional experience of ${site.name} - ${site.title}.`}
+  description={`Professional experience of ${site.name}: ${total} of embedded software across ${companies} companies.`}
 >
   <div class="container sections">
-    <div class="page-head">
-      <p class="eyebrow">Experience</p>
-      <h1>Where I've worked</h1>
+    <header class="page-head">
+      <span class="sec-label" data-reveal><b>0x02</b><span data-scramble>// experience</span></span>
+      <h1 data-reveal>Where I've worked</h1>
+      <p class="lede" data-reveal>
+        {total} of professional embedded software across {companies} companies,
+        from Carrier Ethernet switches running embedded Linux and VxWorks to
+        ESP32 field devices on FreeRTOS. Hover the capture to read any month.
+      </p>
+    </header>
+
+    <div data-reveal>
+      <LogicAnalyzer roles={roles} education={education} projects={projects} linkBase="" />
     </div>
 
-    <div class="timeline">
-      {
-        roles.map((role) => (
-          <article class="timeline__item">
-            <span class="mono muted">
-              {formatRange(role.data.started, role.data.ended, role.data.current)}
-              <span class="skill-group__sep">·</span>
-              {formatDuration(role.data.started, role.data.ended)}
-            </span>
-            <div>
-              <h2 style="font-size: var(--step-2)">{role.data.position}</h2>
-              <p class="muted">
-                {role.data.companyUrl ? (
-                  <a href={role.data.companyUrl} rel="noopener">
-                    {role.data.company}
-                  </a>
-                ) : (
-                  role.data.company
+    <section class="section" aria-labelledby="roles-title">
+      <SectionHead index={1} label="roles" title="Roles, newest first" id="roles-title" />
+      <ExperienceTimeline roles={roles} />
+    </section>
+
+    {
+      (education.length > 0 || certifications.length > 0) && (
+        <section class="section" aria-labelledby="edu-title">
+          <SectionHead index={2} label="education" title="Education & certifications" id="edu-title" />
+          <div class="edu" data-stagger="90">
+            {education.map((entry) => (
+              <article class="edu__card spot" id={entry.id}>
+                <span class="mono muted">{formatRange(entry.data.started, entry.data.ended)}</span>
+                <h3>
+                  {entry.data.degree}
+                  {entry.data.field && ` in ${entry.data.field}`}
+                </h3>
+                <p class="muted">
+                  {entry.data.institution}
+                  {entry.data.location && ` · ${entry.data.location}`}
+                </p>
+                {entry.data.grade && (
+                  <span class="chip">
+                    CGPA {entry.data.grade}/{entry.data.gradeScale}
+                  </span>
                 )}
-                {role.data.location && ` · ${role.data.location}`}
-                <span class="skill-group__sep">·</span>
-                {role.data.employmentType}
-              </p>
-            </div>
-            {role.data.summary && <p class="lede">{role.data.summary}</p>}
-            {role.data.responsibilities.length > 0 && (
-              <ul class="bullets prose-width">
-                {role.data.responsibilities.map((item) => (
-                  <li>{item}</li>
-                ))}
-              </ul>
-            )}
-            {role.data.tech.length > 0 && (
-              <div class="chips">
-                {role.data.tech.map((item) => (
-                  <span class="chip">{item}</span>
-                ))}
-              </div>
-            )}
-          </article>
-        ))
-      }
-    </div>
+              </article>
+            ))}
+            {certifications.map((cert) => (
+              <article class="edu__card spot">
+                <span class="mono muted">Certification</span>
+                <h3>{cert.name}</h3>
+                <p class="muted">{cert.issuer}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      )
+    }
 
     <section class="section">
-      <div class="btn-row">
-        <a class="btn btn--primary" href={url(site.resume)} download
-          >{site.resumeLabel}</a
-        >
-        <a class="btn" href={url('/projects')}>See the work</a>
+      <div class="btn-row" data-reveal>
+        <a class="btn btn--primary" href={url(site.resume)} download data-magnetic="0.25">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          {site.resumeLabel}
+        </a>
+        <a class="btn" href={url('/projects')}>See the work <span aria-hidden="true">-&gt;</span></a>
+        <a class="btn" href={url('/contact')}>Get in touch</a>
       </div>
     </section>
   </div>
 </Base>
+
+<style>
+  .edu {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 1rem;
+  }
+
+  .edu__card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 1.3rem 1.4rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .edu__card h3 {
+    font-size: var(--step-1);
+  }
+</style>
